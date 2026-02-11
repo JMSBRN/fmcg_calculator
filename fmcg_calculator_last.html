@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FMCG Калькулятор | Бизнес-метрики</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a472a;
+            --primary-light: #2d5a3d;
+            --accent: #d4af37;
+            --accent-glow: #f4d03f;
+            --bg: #f8f6f1;
+            --card: #ffffff;
+            --text: #1a1a1a;
+            --text-muted: #666666;
+            --border: #e5e1d8;
+            --success: #2d5a3d;
+            --shadow: rgba(26, 71, 42, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.03;
+            z-index: 1000;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='4' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            padding: 3rem 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 4px solid var(--accent);
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 60%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.1) 0%, transparent 70%);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-30px, 30px) rotate(10deg); }
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            position: relative;
+            z-index: 1;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+            font-weight: 500;
+            position: relative;
+            z-index: 1;
+            animation: fadeIn 1s ease-out 0.3s both;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: slideUp 0.8s ease-out 0.5s both;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .tab {
+            padding: 1rem 2rem;
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .tab:hover::before {
+            left: 100%;
+        }
+
+        .tab:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px var(--shadow);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: var(--accent);
+            border-color: var(--accent);
+            box-shadow: 0 4px 16px rgba(212, 175, 55, 0.3);
+        }
+
+        .calculator-section {
+            display: none;
+            animation: fadeInContent 0.6s ease-out;
+        }
+
+        .calculator-section.active {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+        }
+
+        @keyframes fadeInContent {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .calculator-card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 4px 20px var(--shadow);
+            border: 1px solid var(--border);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calculator-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent);
+            transform: scaleY(0);
+            transition: transform 0.4s ease;
+        }
+
+        .calculator-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 32px rgba(26, 71, 42, 0.15);
+        }
+
+        .calculator-card:hover::after {
+            transform: scaleY(1);
+        }
+
+        .card-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-icon {
+            font-size: 1.5rem;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.9rem 1.2rem;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: 'IBM Plex Sans', sans-serif;
+            transition: all 0.3s ease;
+            background: var(--bg);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.1);
+        }
+
+        .calculate-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: var(--accent);
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calculate-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .calculate-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(26, 71, 42, 0.3);
+        }
+
+        .calculate-btn:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 2rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            border-radius: 12px;
+            text-align: center;
+            display: none;
+            animation: resultPop 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes resultPop {
+            0% {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result-label {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .result-value {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--accent);
+            font-family: 'Playfair Display', serif;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .result-interpretation {
+            margin-top: 1rem;
+            font-size: 0.95rem;
+            color: rgba(255,255,255,0.9);
+            line-height: 1.6;
+        }
+
+        .formula-hint {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--bg);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-style: italic;
+            border-left: 3px solid var(--accent);
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .calculator-section.active {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab {
+                width: 100%;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 3rem 2rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+            margin-top: 4rem;
+        }
+
+        .export-btn {
+            margin-top: 1rem;
+            padding: 0.7rem 1.5rem;
+            background: var(--accent);
+            color: var(--primary);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .export-btn:hover {
+            background: var(--accent-glow);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
+        }
+
+        /* Dashboard specific styles */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            padding: 1.5rem;
+            border-radius: 12px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 150%;
+            height: 150%;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.15) 0%, transparent 70%);
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            font-family: 'Playfair Display', serif;
+        }
+
+        .metric-change {
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .positive {
+            color: #7fffaa;
+        }
+
+        .negative {
+            color: #ff6b6b;
+        }
+
+        .data-table {
+            width: 100%;
+            background: var(--card);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .table-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-title {
+            color: var(--accent);
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .add-btn {
+            padding: 0.7rem 1.5rem;
+            background: var(--accent);
+            color: var(--primary);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .add-btn:hover {
+            background: var(--accent-glow);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: var(--bg);
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text);
+            border-bottom: 2px solid var(--border);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody tr {
+            transition: background 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: var(--bg);
+        }
+
+        .action-btn {
+            padding: 0.4rem 0.8rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            margin-right: 0.5rem;
+        }
+
+        .edit-btn {
+            background: #e8f5e9;
+            color: #2d5a3d;
+        }
+
+        .edit-btn:hover {
+            background: #c8e6c9;
+        }
+
+        .delete-btn {
+            background: #ffebee;
+            color: #c74444;
+        }
+
+        .delete-btn:hover {
+            background: #ffcdd2;
+        }
+
+        .pnl-btn {
+            background: #fff3e0;
+            color: #d4af37;
+        }
+
+        .pnl-btn:hover {
+            background: #ffe0b2;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .modal-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            color: var(--primary);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.2s ease;
+            line-height: 1;
+        }
+
+        .close-btn:hover {
+            color: var(--primary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-row.full {
+            grid-template-columns: 1fr;
+        }
+
+        .brand-badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            background: var(--bg);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .pnl-summary {
+            background: var(--bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-top: 1.5rem;
+        }
+
+        .pnl-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.7rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .pnl-row:last-child {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--primary);
+            margin-top: 0.5rem;
+            padding-top: 1rem;
+            border-top: 2px solid var(--accent);
+        }
+
+        .pnl-label {
+            color: var(--text-muted);
+        }
+
+        .pnl-value {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="grain"></div>
+    
+    <div class="header">
+        <h1>FMCG Калькулятор</h1>
+        <p class="subtitle">Профессиональные расчеты бизнес-метрик для встреч</p>
+    </div>
+
+    <div class="container">
+        <div class="tabs">
+            <div class="tab active" data-section="sales">📊 Продажи</div>
+            <div class="tab" data-section="margin">💰 Маржа</div>
+            <div class="tab" data-section="promo">🎯 Промо</div>
+            <div class="tab" data-section="shelf">📦 Полка</div>
+            <div class="tab" data-section="inventory">🔄 Запасы</div>
+            <div class="tab" data-section="decisions">⚡ Быстрые решения</div>
+            <div class="tab" data-section="dashboard">📈 Дашборд директора</div>
+        </div>
+
+        <!-- Продажи -->
+        <div class="calculator-section active" id="sales">
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">📈</span> Темп роста</h3>
+                <div class="input-group">
+                    <label>Продажи в прошлом периоде</label>
+                    <input type="number" id="sales-prev" placeholder="например, 100000">
+                </div>
+                <div class="input-group">
+                    <label>Продажи в текущем периоде</label>
+                    <input type="number" id="sales-current" placeholder="например, 125000">
+                </div>
+                <button class="calculate-btn" onclick="calculateGrowth()">Рассчитать рост</button>
+                <div class="result" id="growth-result">
+                    <div class="result-label">Темп роста</div>
+                    <div class="result-value" id="growth-value"></div>
+                    <div class="result-interpretation" id="growth-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: ((Текущий - Прошлый) / Прошлый) × 100%
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">🎯</span> Доля рынка</h3>
+                <div class="input-group">
+                    <label>Ваши продажи</label>
+                    <input type="number" id="your-sales" placeholder="например, 500000">
+                </div>
+                <div class="input-group">
+                    <label>Продажи всей категории</label>
+                    <input type="number" id="category-sales" placeholder="например, 2000000">
+                </div>
+                <button class="calculate-btn" onclick="calculateMarketShare()">Рассчитать долю</button>
+                <div class="result" id="share-result">
+                    <div class="result-label">Доля рынка</div>
+                    <div class="result-value" id="share-value"></div>
+                    <div class="result-interpretation" id="share-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: (Ваши продажи / Продажи категории) × 100%
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">🏪</span> Дистрибуция</h3>
+                <div class="input-group">
+                    <label>Точек с товаром</label>
+                    <input type="number" id="points-with" placeholder="например, 450">
+                </div>
+                <div class="input-group">
+                    <label>Всего точек</label>
+                    <input type="number" id="points-total" placeholder="например, 500">
+                </div>
+                <button class="calculate-btn" onclick="calculateDistribution()">Рассчитать дистрибуцию</button>
+                <div class="result" id="dist-result">
+                    <div class="result-label">Численная дистрибуция</div>
+                    <div class="result-value" id="dist-value"></div>
+                    <div class="result-interpretation" id="dist-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: (Точки с товаром / Всего точек) × 100%
+                </div>
+            </div>
+        </div>
+
+        <!-- Маржа -->
+        <div class="calculator-section" id="margin">
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">💵</span> Валовая маржа</h3>
+                <div class="input-group">
+                    <label>Цена продажи (руб)</label>
+                    <input type="number" id="sell-price" placeholder="например, 100">
+                </div>
+                <div class="input-group">
+                    <label>Себестоимость (руб)</label>
+                    <input type="number" id="cost-price" placeholder="например, 65">
+                </div>
+                <button class="calculate-btn" onclick="calculateMargin()">Рассчитать маржу</button>
+                <div class="result" id="margin-result">
+                    <div class="result-label">Валовая маржа</div>
+                    <div class="result-value" id="margin-value"></div>
+                    <div class="result-interpretation" id="margin-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: ((Цена продажи - Себестоимость) / Цена продажи) × 100%
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">🏪</span> Торговая наценка</h3>
+                <div class="input-group">
+                    <label>Рекомендуемая розничная цена (руб)</label>
+                    <input type="number" id="rrp" placeholder="например, 150">
+                </div>
+                <div class="input-group">
+                    <label>Закупочная цена (руб)</label>
+                    <input type="number" id="purchase-price" placeholder="например, 100">
+                </div>
+                <button class="calculate-btn" onclick="calculateTradeMargin()">Рассчитать наценку</button>
+                <div class="result" id="trade-result">
+                    <div class="result-label">Торговая наценка</div>
+                    <div class="result-value" id="trade-value"></div>
+                    <div class="result-interpretation" id="trade-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: ((РРЦ - Закупочная цена) / РРЦ) × 100%
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">📊</span> ROI инвестиций</h3>
+                <div class="input-group">
+                    <label>Доход (руб)</label>
+                    <input type="number" id="roi-revenue" placeholder="например, 500000">
+                </div>
+                <div class="input-group">
+                    <label>Затраты (руб)</label>
+                    <input type="number" id="roi-cost" placeholder="например, 300000">
+                </div>
+                <button class="calculate-btn" onclick="calculateROI()">Рассчитать ROI</button>
+                <div class="result" id="roi-result">
+                    <div class="result-label">ROI (Return on Investment)</div>
+                    <div class="result-value" id="roi-value"></div>
+                    <div class="result-interpretation" id="roi-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: ((Доход - Затраты) / Затраты) × 100%
+                </div>
+            </div>
+        </div>
+
+        <!-- Промо -->
+        <div class="calculator-section" id="promo">
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">🚀</span> Uplift (Прирост)</h3>
+                <div class="input-group">
+                    <label>Базовые продажи</label>
+                    <input type="number" id="base-sales" placeholder="например, 1000">
+                </div>
+                <div class="input-group">
+                    <label>Продажи в промо</label>
+                    <input type="number" id="promo-sales" placeholder="например, 2500">
+                </div>
+                <button class="calculate-btn" onclick="calculateUplift()">Рассчитать uplift</button>
+                <div class="result" id="uplift-result">
+                    <div class="result-label">Uplift</div>
+                    <div class="result-value" id="uplift-value"></div>
+                    <div class="result-interpretation" id="uplift-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: ((Продажи в промо - Базовые) / Базовые) × 100%
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">💡</span> Эффективность промо</h3>
+                <div class="input-group">
+                    <label>Инкрементальная прибыль (руб)</label>
+                    <input type="number" id="incr-profit" placeholder="например, 150000">
+                </div>
+                <div class="input-group">
+                    <label>Инвестиции в промо (руб)</label>
+                    <input type="number" id="promo-invest" placeholder="например, 50000">
+                </div>
+                <button class="calculate-btn" onclick="calculatePromoROI()">Рассчитать эффективность</button>
+                <div class="result" id="promo-roi-result">
+                    <div class="result-label">ROI промо</div>
+                    <div class="result-value" id="promo-roi-value"></div>
+                    <div class="result-interpretation" id="promo-roi-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: (Инкрементальная прибыль - Инвестиции) / Инвестиции × 100%
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">🏷️</span> Глубина скидки</h3>
+                <div class="input-group">
+                    <label>Обычная цена (руб)</label>
+                    <input type="number" id="regular-price" placeholder="например, 100">
+                </div>
+                <div class="input-group">
+                    <label>Промо цена (руб)</label>
+                    <input type="number" id="promo-price" placeholder="например, 75">
+                </div>
+                <button class="calculate-btn" onclick="calculateDiscount()">Рассчитать скидку</button>
+                <div class="result" id="discount-result">
+                    <div class="result-label">Глубина скидки</div>
+                    <div class="result-value" id="discount-value"></div>
+                    <div class="result-interpretation" id="discount-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: ((Обычная цена - Промо цена) / Обычная цена) × 100%
+                </div>
+            </div>
+        </div>
+
+        <!-- Полка -->
+        <div class="calculator-section" id="shelf">
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">📐</span> Доля полки (SOS)</h3>
+                <div class="input-group">
+                    <label>Фейсингов вашего бренда</label>
+                    <input type="number" id="brand-facings" placeholder="например, 15">
+                </div>
+                <div class="input-group">
+                    <label>Всего фейсингов в категории</label>
+                    <input type="number" id="total-facings" placeholder="например, 100">
+                </div>
+                <button class="calculate-btn" onclick="calculateSOS()">Рассчитать SOS</button>
+                <div class="result" id="sos-result">
+                    <div class="result-label">Share of Shelf</div>
+                    <div class="result-value" id="sos-value"></div>
+                    <div class="result-interpretation" id="sos-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: (Фейсинги бренда / Всего фейсингов) × 100%
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">⚡</span> Индекс эффективности</h3>
+                <div class="input-group">
+                    <label>Доля продаж SKU (%)</label>
+                    <input type="number" id="sales-share" placeholder="например, 15">
+                </div>
+                <div class="input-group">
+                    <label>Доля полки SKU (%)</label>
+                    <input type="number" id="shelf-share" placeholder="например, 10">
+                </div>
+                <button class="calculate-btn" onclick="calculateEfficiency()">Рассчитать индекс</button>
+                <div class="result" id="efficiency-result">
+                    <div class="result-label">Efficiency Index</div>
+                    <div class="result-value" id="efficiency-value"></div>
+                    <div class="result-interpretation" id="efficiency-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    > 1 = недопредставлен, < 1 = перепредставлен
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">📦</span> Out of Stock</h3>
+                <div class="input-group">
+                    <label>Время отсутствия (часов)</label>
+                    <input type="number" id="oos-time" placeholder="например, 24">
+                </div>
+                <div class="input-group">
+                    <label>Общее время (часов)</label>
+                    <input type="number" id="total-time" placeholder="например, 168">
+                </div>
+                <button class="calculate-btn" onclick="calculateOOS()">Рассчитать OOS</button>
+                <div class="result" id="oos-result">
+                    <div class="result-label">Out of Stock</div>
+                    <div class="result-value" id="oos-value"></div>
+                    <div class="result-interpretation" id="oos-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: (Время отсутствия / Общее время) × 100%
+                </div>
+            </div>
+        </div>
+
+        <!-- Запасы -->
+        <div class="calculator-section" id="inventory">
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">🔄</span> Оборачиваемость</h3>
+                <div class="input-group">
+                    <label>Средний запас (единиц)</label>
+                    <input type="number" id="avg-stock" placeholder="например, 5000">
+                </div>
+                <div class="input-group">
+                    <label>Продажи в день (единиц)</label>
+                    <input type="number" id="daily-sales" placeholder="например, 200">
+                </div>
+                <button class="calculate-btn" onclick="calculateTurnover()">Рассчитать оборачиваемость</button>
+                <div class="result" id="turnover-result">
+                    <div class="result-label">Оборачиваемость</div>
+                    <div class="result-value" id="turnover-value"></div>
+                    <div class="result-interpretation" id="turnover-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: Средний запас / Средние продажи в день
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">📊</span> Коэффициент оборачиваемости</h3>
+                <div class="input-group">
+                    <label>Продажи за период</label>
+                    <input type="number" id="period-sales" placeholder="например, 60000">
+                </div>
+                <div class="input-group">
+                    <label>Средний запас</label>
+                    <input type="number" id="avg-inventory" placeholder="например, 5000">
+                </div>
+                <button class="calculate-btn" onclick="calculateTurnoverRatio()">Рассчитать коэффициент</button>
+                <div class="result" id="ratio-result">
+                    <div class="result-label">Коэффициент оборачиваемости</div>
+                    <div class="result-value" id="ratio-value"></div>
+                    <div class="result-interpretation" id="ratio-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: Продажи за период / Средний запас
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h3 class="card-title"><span class="card-icon">🎯</span> Sales per Point</h3>
+                <div class="input-group">
+                    <label>Общие продажи</label>
+                    <input type="number" id="total-sales-spp" placeholder="например, 500000">
+                </div>
+                <div class="input-group">
+                    <label>Количество точек</label>
+                    <input type="number" id="points-count" placeholder="например, 100">
+                </div>
+                <button class="calculate-btn" onclick="calculateSPP()">Рассчитать SPP</button>
+                <div class="result" id="spp-result">
+                    <div class="result-label">Sales per Point</div>
+                    <div class="result-value" id="spp-value"></div>
+                    <div class="result-interpretation" id="spp-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: Общие продажи / Количество точек
+                </div>
+            </div>
+        </div>
+
+        <!-- Быстрые решения -->
+        <div class="calculator-section" id="decisions">
+            <div class="calculator-card" style="grid-column: 1 / -1;">
+                <h3 class="card-title"><span class="card-icon">⚖️</span> Точка безубыточности</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+                    <div class="input-group">
+                        <label>Постоянные затраты (руб/месяц)</label>
+                        <input type="number" id="fixed-costs" placeholder="например, 500000">
+                    </div>
+                    <div class="input-group">
+                        <label>Цена за единицу (руб)</label>
+                        <input type="number" id="unit-price" placeholder="например, 100">
+                    </div>
+                    <div class="input-group">
+                        <label>Переменные затраты на единицу (руб)</label>
+                        <input type="number" id="variable-cost" placeholder="например, 60">
+                    </div>
+                </div>
+                <button class="calculate-btn" onclick="calculateBreakeven()">Рассчитать точку безубыточности</button>
+                <div class="result" id="breakeven-result">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; text-align: center;">
+                        <div>
+                            <div class="result-label">Точка безубыточности (единиц)</div>
+                            <div class="result-value" id="breakeven-units"></div>
+                        </div>
+                        <div>
+                            <div class="result-label">Точка безубыточности (рублей)</div>
+                            <div class="result-value" id="breakeven-revenue"></div>
+                        </div>
+                    </div>
+                    <div class="result-interpretation" id="breakeven-interpretation"></div>
+                </div>
+                <div class="formula-hint">
+                    Формула: Постоянные затраты / (Цена - Переменные затраты на единицу)
+                </div>
+            </div>
+
+            <div class="calculator-card" style="grid-column: 1 / -1;">
+                <h3 class="card-title"><span class="card-icon">🤝</span> Анализ скидки от сети</h3>
+                <p style="margin-bottom: 1.5rem; color: var(--text-muted);">
+                    Быстрый расчет для принятия решения когда сеть требует скидку или маркетинговый бюджет
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+                    <div class="input-group">
+                        <label>Текущий объем продаж в сеть (руб/год)</label>
+                        <input type="number" id="current-volume" placeholder="например, 10000000">
+                    </div>
+                    <div class="input-group">
+                        <label>Ожидаемый прирост объема (%)</label>
+                        <input type="number" id="volume-growth" placeholder="например, 20">
+                    </div>
+                    <div class="input-group">
+                        <label>Текущая маржа (%)</label>
+                        <input type="number" id="current-margin" placeholder="например, 35">
+                    </div>
+                    <div class="input-group">
+                        <label>Запрашиваемая скидка (%)</label>
+                        <input type="number" id="requested-discount" placeholder="например, 5">
+                    </div>
+                    <div class="input-group">
+                        <label>Маркетинговый бюджет (руб/год)</label>
+                        <input type="number" id="marketing-budget" placeholder="например, 500000">
+                    </div>
+                </div>
+                <button class="calculate-btn" onclick="calculateDiscountDeal()">Анализировать предложение</button>
+                <div class="result" id="discount-deal-result">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                        <div>
+                            <div class="result-label">Текущая прибыль</div>
+                            <div class="result-value" id="current-profit" style="font-size: 1.8rem;"></div>
+                        </div>
+                        <div>
+                            <div class="result-label">Новая прибыль</div>
+                            <div class="result-value" id="new-profit" style="font-size: 1.8rem;"></div>
+                        </div>
+                        <div>
+                            <div class="result-label">Изменение прибыли</div>
+                            <div class="result-value" id="profit-change" style="font-size: 1.8rem;"></div>
+                        </div>
+                        <div>
+                            <div class="result-label">ROI сделки</div>
+                            <div class="result-value" id="deal-roi" style="font-size: 1.8rem;"></div>
+                        </div>
+                    </div>
+                    <div class="result-interpretation" id="discount-deal-interpretation"></div>
+                    <div style="margin-top: 1.5rem; padding: 1.5rem; background: rgba(255,255,255,0.1); border-radius: 8px;">
+                        <h4 style="color: var(--accent); margin-bottom: 1rem; font-size: 1.1rem;">📋 Детали расчета:</h4>
+                        <div id="discount-deal-details" style="font-size: 0.95rem; line-height: 1.8;"></div>
+                    </div>
+                </div>
+                <div class="formula-hint">
+                    Учитывает влияние скидки и маркетинга на общую прибыльность сделки с учетом прироста объема
+                </div>
+            </div>
+
+            <div class="calculator-card" style="grid-column: 1 / -1;">
+                <h3 class="card-title"><span class="card-icon">💳</span> Условия отсрочки платежа</h3>
+                <p style="margin-bottom: 1.5rem; color: var(--text-muted);">
+                    Оцените стоимость отсрочки и найдите оптимальные условия по объему и срокам
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+                    <div class="input-group">
+                        <label>Объем поставки (руб)</label>
+                        <input type="number" id="delivery-volume" placeholder="например, 1000000">
+                    </div>
+                    <div class="input-group">
+                        <label>Срок отсрочки (дней)</label>
+                        <input type="number" id="payment-delay" placeholder="например, 60">
+                    </div>
+                    <div class="input-group">
+                        <label>Ваша стоимость капитала (% годовых)</label>
+                        <input type="number" id="cost-of-capital" placeholder="например, 15">
+                    </div>
+                    <div class="input-group">
+                        <label>Запрашиваемая скидка за отсрочку (%)</label>
+                        <input type="number" id="delay-discount" placeholder="например, 2">
+                    </div>
+                    <div class="input-group">
+                        <label>Маржа на поставку (%)</label>
+                        <input type="number" id="supply-margin" placeholder="например, 30">
+                    </div>
+                </div>
+                <button class="calculate-btn" onclick="calculatePaymentTerms()">Рассчитать условия</button>
+                <div class="result" id="payment-terms-result">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                        <div>
+                            <div class="result-label">Стоимость отсрочки</div>
+                            <div class="result-value" id="delay-cost" style="font-size: 1.8rem;"></div>
+                        </div>
+                        <div>
+                            <div class="result-label">Скидка в рублях</div>
+                            <div class="result-value" id="discount-amount" style="font-size: 1.8rem;"></div>
+                        </div>
+                        <div>
+                            <div class="result-label">Чистый эффект</div>
+                            <div class="result-value" id="net-effect" style="font-size: 1.8rem;"></div>
+                        </div>
+                        <div>
+                            <div class="result-label">Прибыль после сделки</div>
+                            <div class="result-value" id="final-profit" style="font-size: 1.8rem;"></div>
+                        </div>
+                    </div>
+                    <div class="result-interpretation" id="payment-terms-interpretation"></div>
+                    <div style="margin-top: 1.5rem; padding: 1.5rem; background: rgba(255,255,255,0.1); border-radius: 8px;">
+                        <h4 style="color: var(--accent); margin-bottom: 1rem; font-size: 1.1rem;">💡 Рекомендации:</h4>
+                        <div id="payment-terms-recommendations" style="font-size: 0.95rem; line-height: 1.8;"></div>
+                    </div>
+                </div>
+                <div class="formula-hint">
+                    Стоимость отсрочки = Объем × (Ставка / 365) × Дни отсрочки. Сравнение с запрашиваемой скидкой.
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Director -->
+        <div class="calculator-section" id="dashboard">
+            <!-- Key Metrics -->
+            <div style="grid-column: 1 / -1;">
+                <h2 style="font-family: 'Playfair Display', serif; font-size: 2.5rem; color: var(--primary); margin-bottom: 2rem;">
+                    📊 Сводка по торговому дому
+                </h2>
+                <div class="dashboard-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Общая выручка</div>
+                        <div class="metric-value" id="total-revenue">0 ₽</div>
+                        <div class="metric-change" id="revenue-change"></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Валовая прибыль</div>
+                        <div class="metric-value" id="total-profit">0 ₽</div>
+                        <div class="metric-change" id="profit-change"></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Средняя маржа</div>
+                        <div class="metric-value" id="avg-margin">0%</div>
+                        <div class="metric-change" id="margin-change"></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Активных позиций</div>
+                        <div class="metric-value" id="active-products">0</div>
+                        <div class="metric-change" id="products-change"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Products Table -->
+            <div style="grid-column: 1 / -1;">
+                <div class="data-table">
+                    <div class="table-header">
+                        <h3 class="table-title">Портфель брендов и позиций</h3>
+                        <button class="add-btn" onclick="openAddProductModal()">+ Добавить позицию</button>
+                    </div>
+                    <div id="products-table-container">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📦</div>
+                            <h3>Нет добавленных позиций</h3>
+                            <p>Нажмите "Добавить позицию" чтобы начать</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Product Modal -->
+    <div class="modal" id="product-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-title">Добавить позицию</h2>
+                <button class="close-btn" onclick="closeProductModal()">&times;</button>
+            </div>
+            <form id="product-form" onsubmit="saveProduct(event)">
+                <div class="form-row">
+                    <div class="input-group">
+                        <label>Бренд *</label>
+                        <input type="text" id="product-brand" required placeholder="например, Coca-Cola">
+                    </div>
+                    <div class="input-group">
+                        <label>Название позиции *</label>
+                        <input type="text" id="product-name" required placeholder="например, 0.5л ПЭТ">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="input-group">
+                        <label>SKU / Артикул</label>
+                        <input type="text" id="product-sku" placeholder="например, CC-05-PET">
+                    </div>
+                    <div class="input-group">
+                        <label>Категория</label>
+                        <input type="text" id="product-category" placeholder="например, Напитки">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="input-group">
+                        <label>Объем продаж (руб/мес) *</label>
+                        <input type="number" id="product-revenue" required placeholder="например, 500000">
+                    </div>
+                    <div class="input-group">
+                        <label>Себестоимость (руб/ед) *</label>
+                        <input type="number" step="0.01" id="product-cost" required placeholder="например, 25.50">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="input-group">
+                        <label>Цена продажи (руб/ед) *</label>
+                        <input type="number" step="0.01" id="product-price" required placeholder="например, 40.00">
+                    </div>
+                    <div class="input-group">
+                        <label>Объем продаж (ед/мес) *</label>
+                        <input type="number" id="product-volume" required placeholder="например, 12500">
+                    </div>
+                </div>
+                <div class="form-row full">
+                    <div class="input-group">
+                        <label>Операционные расходы (руб/мес)</label>
+                        <input type="number" id="product-opex" placeholder="например, 50000">
+                    </div>
+                </div>
+                <div class="form-row full">
+                    <div class="input-group">
+                        <label>Маркетинговые расходы (руб/мес)</label>
+                        <input type="number" id="product-marketing" placeholder="например, 30000">
+                    </div>
+                </div>
+                <div class="form-row full">
+                    <div class="input-group">
+                        <label>Комментарий</label>
+                        <input type="text" id="product-notes" placeholder="Дополнительная информация">
+                    </div>
+                </div>
+                <input type="hidden" id="product-id">
+                <button type="submit" class="calculate-btn" style="margin-top: 1rem;">Сохранить</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- P&L Modal -->
+    <div class="modal" id="pnl-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">P&L: <span id="pnl-product-name"></span></h2>
+                <button class="close-btn" onclick="closePnLModal()">&times;</button>
+            </div>
+            <div id="pnl-content"></div>
+            <button class="export-btn" onclick="exportPnL()" style="width: 100%; margin-top: 1rem;">
+                Экспортировать P&L
+            </button>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p><strong>FMCG Калькулятор</strong> — профессиональный инструмент для бизнес-аналитики</p>
+        <p style="margin-top: 1rem; opacity: 0.7;">Все расчеты выполняются локально в вашем браузере</p>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.calculator-section').forEach(s => s.classList.remove('active'));
+                
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.section).classList.add('active');
+            });
+        });
+
+        // Growth calculation
+        function calculateGrowth() {
+            const prev = parseFloat(document.getElementById('sales-prev').value);
+            const current = parseFloat(document.getElementById('sales-current').value);
+            
+            if (!prev || !current) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const growth = ((current - prev) / prev * 100).toFixed(1);
+            const result = document.getElementById('growth-result');
+            const value = document.getElementById('growth-value');
+            const interpretation = document.getElementById('growth-interpretation');
+            
+            value.textContent = growth + '%';
+            
+            if (growth > 20) {
+                interpretation.textContent = '🚀 Отличный рост! Значительное увеличение продаж.';
+            } else if (growth > 10) {
+                interpretation.textContent = '📈 Хороший рост. Продажи растут выше среднего.';
+            } else if (growth > 0) {
+                interpretation.textContent = '✅ Положительная динамика. Рост есть, но можно улучшить.';
+            } else if (growth > -10) {
+                interpretation.textContent = '⚠️ Небольшое снижение. Нужны корректирующие действия.';
+            } else {
+                interpretation.textContent = '❌ Значительное падение. Требуется срочный анализ.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Market share calculation
+        function calculateMarketShare() {
+            const yourSales = parseFloat(document.getElementById('your-sales').value);
+            const categorySales = parseFloat(document.getElementById('category-sales').value);
+            
+            if (!yourSales || !categorySales) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const share = (yourSales / categorySales * 100).toFixed(1);
+            const result = document.getElementById('share-result');
+            const value = document.getElementById('share-value');
+            const interpretation = document.getElementById('share-interpretation');
+            
+            value.textContent = share + '%';
+            
+            if (share > 30) {
+                interpretation.textContent = '👑 Лидер категории! Доминирующая позиция на рынке.';
+            } else if (share > 15) {
+                interpretation.textContent = '🌟 Сильная позиция. Вы в топ-3 категории.';
+            } else if (share > 5) {
+                interpretation.textContent = '💪 Хорошая позиция. Есть потенциал роста.';
+            } else {
+                interpretation.textContent = '🎯 Развивающийся игрок. Большие возможности для роста.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Distribution calculation
+        function calculateDistribution() {
+            const pointsWith = parseFloat(document.getElementById('points-with').value);
+            const pointsTotal = parseFloat(document.getElementById('points-total').value);
+            
+            if (!pointsWith || !pointsTotal) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const dist = (pointsWith / pointsTotal * 100).toFixed(1);
+            const result = document.getElementById('dist-result');
+            const value = document.getElementById('dist-value');
+            const interpretation = document.getElementById('dist-interpretation');
+            
+            value.textContent = dist + '%';
+            
+            if (dist > 90) {
+                interpretation.textContent = '🏆 Отличная дистрибуция! Товар доступен практически везде.';
+            } else if (dist > 70) {
+                interpretation.textContent = '✅ Хорошая дистрибуция. Широкая доступность товара.';
+            } else if (dist > 50) {
+                interpretation.textContent = '📊 Средняя дистрибуция. Есть возможности для расширения.';
+            } else {
+                interpretation.textContent = '⚠️ Низкая дистрибуция. Нужно активно развивать сеть.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Margin calculation
+        function calculateMargin() {
+            const sellPrice = parseFloat(document.getElementById('sell-price').value);
+            const costPrice = parseFloat(document.getElementById('cost-price').value);
+            
+            if (!sellPrice || !costPrice) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const margin = ((sellPrice - costPrice) / sellPrice * 100).toFixed(1);
+            const result = document.getElementById('margin-result');
+            const value = document.getElementById('margin-value');
+            const interpretation = document.getElementById('margin-interpretation');
+            
+            value.textContent = margin + '%';
+            
+            if (margin > 50) {
+                interpretation.textContent = '💎 Премиальная маржа. Отличная рентабельность.';
+            } else if (margin > 30) {
+                interpretation.textContent = '✨ Хорошая маржа. Здоровая прибыльность.';
+            } else if (margin > 15) {
+                interpretation.textContent = '📊 Средняя маржа. Типично для массового рынка.';
+            } else {
+                interpretation.textContent = '⚠️ Низкая маржа. Проверьте структуру затрат.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Trade margin calculation
+        function calculateTradeMargin() {
+            const rrp = parseFloat(document.getElementById('rrp').value);
+            const purchasePrice = parseFloat(document.getElementById('purchase-price').value);
+            
+            if (!rrp || !purchasePrice) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const tradeMargin = ((rrp - purchasePrice) / rrp * 100).toFixed(1);
+            const result = document.getElementById('trade-result');
+            const value = document.getElementById('trade-value');
+            const interpretation = document.getElementById('trade-interpretation');
+            
+            value.textContent = tradeMargin + '%';
+            
+            if (tradeMargin > 40) {
+                interpretation.textContent = '💰 Высокая наценка. Привлекательно для ритейла.';
+            } else if (tradeMargin > 25) {
+                interpretation.textContent = '✅ Стандартная наценка. Соответствует рынку.';
+            } else if (tradeMargin > 15) {
+                interpretation.textContent = '📊 Умеренная наценка. Конкурентное предложение.';
+            } else {
+                interpretation.textContent = '⚠️ Низкая наценка. Может быть недостаточно для ритейла.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // ROI calculation
+        function calculateROI() {
+            const revenue = parseFloat(document.getElementById('roi-revenue').value);
+            const cost = parseFloat(document.getElementById('roi-cost').value);
+            
+            if (!revenue || !cost) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const roi = ((revenue - cost) / cost * 100).toFixed(1);
+            const result = document.getElementById('roi-result');
+            const value = document.getElementById('roi-value');
+            const interpretation = document.getElementById('roi-interpretation');
+            
+            value.textContent = roi + '%';
+            
+            if (roi > 100) {
+                interpretation.textContent = '🚀 Отличный ROI! Инвестиция окупилась более чем вдвое.';
+            } else if (roi > 50) {
+                interpretation.textContent = '✨ Хороший ROI. Прибыльная инвестиция.';
+            } else if (roi > 0) {
+                interpretation.textContent = '✅ Положительный ROI. Инвестиция окупилась.';
+            } else {
+                interpretation.textContent = '❌ Отрицательный ROI. Инвестиция не окупилась.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Uplift calculation
+        function calculateUplift() {
+            const baseSales = parseFloat(document.getElementById('base-sales').value);
+            const promoSales = parseFloat(document.getElementById('promo-sales').value);
+            
+            if (!baseSales || !promoSales) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const uplift = ((promoSales - baseSales) / baseSales * 100).toFixed(1);
+            const result = document.getElementById('uplift-result');
+            const value = document.getElementById('uplift-value');
+            const interpretation = document.getElementById('uplift-interpretation');
+            
+            value.textContent = uplift + '%';
+            
+            if (uplift > 200) {
+                interpretation.textContent = '🔥 Взрывной uplift! Промо сработало отлично.';
+            } else if (uplift > 100) {
+                interpretation.textContent = '🚀 Отличный uplift. Продажи более чем удвоились.';
+            } else if (uplift > 50) {
+                interpretation.textContent = '✅ Хороший uplift. Промо эффективно.';
+            } else if (uplift > 0) {
+                interpretation.textContent = '📊 Умеренный uplift. Есть потенциал улучшения.';
+            } else {
+                interpretation.textContent = '⚠️ Отрицательный результат. Промо неэффективно.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Promo ROI calculation
+        function calculatePromoROI() {
+            const incrProfit = parseFloat(document.getElementById('incr-profit').value);
+            const promoInvest = parseFloat(document.getElementById('promo-invest').value);
+            
+            if (!incrProfit || !promoInvest) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const promoROI = ((incrProfit - promoInvest) / promoInvest * 100).toFixed(1);
+            const result = document.getElementById('promo-roi-result');
+            const value = document.getElementById('promo-roi-value');
+            const interpretation = document.getElementById('promo-roi-interpretation');
+            
+            value.textContent = promoROI + '%';
+            
+            if (promoROI > 300) {
+                interpretation.textContent = '💎 Выдающийся результат! Каждый рубль принес x4+.';
+            } else if (promoROI > 150) {
+                interpretation.textContent = '🌟 Отличная эффективность. Высокая отдача.';
+            } else if (promoROI > 50) {
+                interpretation.textContent = '✅ Хорошая эффективность. Промо прибыльно.';
+            } else if (promoROI > 0) {
+                interpretation.textContent = '📊 Окупаемость есть, но можно лучше.';
+            } else {
+                interpretation.textContent = '❌ Промо убыточно. Нужна корректировка стратегии.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Discount calculation
+        function calculateDiscount() {
+            const regularPrice = parseFloat(document.getElementById('regular-price').value);
+            const promoPrice = parseFloat(document.getElementById('promo-price').value);
+            
+            if (!regularPrice || !promoPrice) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const discount = ((regularPrice - promoPrice) / regularPrice * 100).toFixed(1);
+            const result = document.getElementById('discount-result');
+            const value = document.getElementById('discount-value');
+            const interpretation = document.getElementById('discount-interpretation');
+            
+            value.textContent = discount + '%';
+            
+            if (discount > 50) {
+                interpretation.textContent = '🔥 Глубокая скидка. Агрессивное промо.';
+            } else if (discount > 30) {
+                interpretation.textContent = '💥 Значительная скидка. Сильный стимул к покупке.';
+            } else if (discount > 15) {
+                interpretation.textContent = '✅ Хорошая скидка. Привлекательное предложение.';
+            } else if (discount > 5) {
+                interpretation.textContent = '📊 Умеренная скидка. Мягкое промо.';
+            } else {
+                interpretation.textContent = '💡 Минимальная скидка. Больше имиджевое промо.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // SOS calculation
+        function calculateSOS() {
+            const brandFacings = parseFloat(document.getElementById('brand-facings').value);
+            const totalFacings = parseFloat(document.getElementById('total-facings').value);
+            
+            if (!brandFacings || !totalFacings) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const sos = (brandFacings / totalFacings * 100).toFixed(1);
+            const result = document.getElementById('sos-result');
+            const value = document.getElementById('sos-value');
+            const interpretation = document.getElementById('sos-interpretation');
+            
+            value.textContent = sos + '%';
+            
+            if (sos > 30) {
+                interpretation.textContent = '👑 Доминирование на полке! Отличная видимость.';
+            } else if (sos > 15) {
+                interpretation.textContent = '✨ Сильное присутствие. Хорошая заметность.';
+            } else if (sos > 5) {
+                interpretation.textContent = '📊 Умеренное присутствие. Есть место для роста.';
+            } else {
+                interpretation.textContent = '⚠️ Слабое присутствие. Нужно больше пространства.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Efficiency index calculation
+        function calculateEfficiency() {
+            const salesShare = parseFloat(document.getElementById('sales-share').value);
+            const shelfShare = parseFloat(document.getElementById('shelf-share').value);
+            
+            if (!salesShare || !shelfShare) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const efficiency = (salesShare / shelfShare).toFixed(2);
+            const result = document.getElementById('efficiency-result');
+            const value = document.getElementById('efficiency-value');
+            const interpretation = document.getElementById('efficiency-interpretation');
+            
+            value.textContent = efficiency;
+            
+            if (efficiency > 1.3) {
+                interpretation.textContent = '🚀 Очень эффективно! Товар недопредставлен — требуется больше места на полке.';
+            } else if (efficiency > 1.1) {
+                interpretation.textContent = '📈 Эффективно. Стоит увеличить полочное пространство.';
+            } else if (efficiency >= 0.9 && efficiency <= 1.1) {
+                interpretation.textContent = '✅ Оптимально! Баланс продаж и пространства идеален.';
+            } else if (efficiency >= 0.7) {
+                interpretation.textContent = '📉 Неэффективно. Товар занимает больше места, чем продает.';
+            } else {
+                interpretation.textContent = '⚠️ Сильно перепредставлен. Нужно оптимизировать пространство.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // OOS calculation
+        function calculateOOS() {
+            const oosTime = parseFloat(document.getElementById('oos-time').value);
+            const totalTime = parseFloat(document.getElementById('total-time').value);
+            
+            if (!oosTime || !totalTime) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const oos = (oosTime / totalTime * 100).toFixed(1);
+            const result = document.getElementById('oos-result');
+            const value = document.getElementById('oos-value');
+            const interpretation = document.getElementById('oos-interpretation');
+            
+            value.textContent = oos + '%';
+            
+            if (oos < 2) {
+                interpretation.textContent = '✅ Отлично! Минимальные проблемы с наличием.';
+            } else if (oos < 5) {
+                interpretation.textContent = '📊 Приемлемо. Небольшие перебои в наличии.';
+            } else if (oos < 10) {
+                interpretation.textContent = '⚠️ Тревожно. Частые проблемы с наличием.';
+            } else {
+                interpretation.textContent = '❌ Критично! Серьезные потери продаж из-за отсутствия товара.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Turnover calculation
+        function calculateTurnover() {
+            const avgStock = parseFloat(document.getElementById('avg-stock').value);
+            const dailySales = parseFloat(document.getElementById('daily-sales').value);
+            
+            if (!avgStock || !dailySales) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const turnover = (avgStock / dailySales).toFixed(1);
+            const result = document.getElementById('turnover-result');
+            const value = document.getElementById('turnover-value');
+            const interpretation = document.getElementById('turnover-interpretation');
+            
+            value.textContent = turnover + ' дней';
+            
+            if (turnover < 15) {
+                interpretation.textContent = '🚀 Быстрая оборачиваемость! Товар активно продается.';
+            } else if (turnover < 30) {
+                interpretation.textContent = '✅ Хорошая оборачиваемость. Нормальная скорость продаж.';
+            } else if (turnover < 60) {
+                interpretation.textContent = '📊 Умеренная оборачиваемость. Можно улучшить.';
+            } else {
+                interpretation.textContent = '⚠️ Медленная оборачиваемость. Избыточные запасы.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Turnover ratio calculation
+        function calculateTurnoverRatio() {
+            const periodSales = parseFloat(document.getElementById('period-sales').value);
+            const avgInventory = parseFloat(document.getElementById('avg-inventory').value);
+            
+            if (!periodSales || !avgInventory) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const ratio = (periodSales / avgInventory).toFixed(2);
+            const result = document.getElementById('ratio-result');
+            const value = document.getElementById('ratio-value');
+            const interpretation = document.getElementById('ratio-interpretation');
+            
+            value.textContent = ratio + 'x';
+            
+            if (ratio > 12) {
+                interpretation.textContent = '🚀 Отличный коэффициент! Запасы оборачиваются очень быстро.';
+            } else if (ratio > 6) {
+                interpretation.textContent = '✅ Хороший коэффициент. Эффективное управление запасами.';
+            } else if (ratio > 3) {
+                interpretation.textContent = '📊 Средний коэффициент. Есть возможности для оптимизации.';
+            } else {
+                interpretation.textContent = '⚠️ Низкий коэффициент. Медленная оборачиваемость запасов.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // SPP calculation
+        function calculateSPP() {
+            const totalSales = parseFloat(document.getElementById('total-sales-spp').value);
+            const pointsCount = parseFloat(document.getElementById('points-count').value);
+            
+            if (!totalSales || !pointsCount) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const spp = (totalSales / pointsCount).toFixed(0);
+            const result = document.getElementById('spp-result');
+            const value = document.getElementById('spp-value');
+            const interpretation = document.getElementById('spp-interpretation');
+            
+            value.textContent = spp.toLocaleString('ru-RU') + ' ₽';
+            
+            if (spp > 10000) {
+                interpretation.textContent = '💎 Отличная производительность точек! Высокие продажи на точку.';
+            } else if (spp > 5000) {
+                interpretation.textContent = '✨ Хорошая производительность. Точки работают эффективно.';
+            } else if (spp > 2000) {
+                interpretation.textContent = '📊 Средняя производительность. Есть потенциал роста.';
+            } else {
+                interpretation.textContent = '⚠️ Низкая производительность. Нужно улучшить работу с точками.';
+            }
+            
+            result.classList.add('show');
+        }
+
+        // Breakeven calculation
+        function calculateBreakeven() {
+            const fixedCosts = parseFloat(document.getElementById('fixed-costs').value);
+            const unitPrice = parseFloat(document.getElementById('unit-price').value);
+            const variableCost = parseFloat(document.getElementById('variable-cost').value);
+            
+            if (!fixedCosts || !unitPrice || !variableCost) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            const contributionMargin = unitPrice - variableCost;
+            
+            if (contributionMargin <= 0) {
+                alert('Ошибка: переменные затраты больше или равны цене. Бизнес убыточен!');
+                return;
+            }
+            
+            const breakevenUnits = Math.ceil(fixedCosts / contributionMargin);
+            const breakevenRevenue = breakevenUnits * unitPrice;
+            
+            const result = document.getElementById('breakeven-result');
+            const unitsValue = document.getElementById('breakeven-units');
+            const revenueValue = document.getElementById('breakeven-revenue');
+            const interpretation = document.getElementById('breakeven-interpretation');
+            
+            unitsValue.textContent = breakevenUnits.toLocaleString('ru-RU');
+            revenueValue.textContent = breakevenRevenue.toLocaleString('ru-RU') + ' ₽';
+            
+            const contributionMarginPercent = (contributionMargin / unitPrice * 100).toFixed(1);
+            
+            interpretation.innerHTML = `
+                <strong>Маржинальный вклад:</strong> ${contributionMargin.toLocaleString('ru-RU')} ₽ на единицу (${contributionMarginPercent}%)<br>
+                💡 Нужно продать <strong>${breakevenUnits.toLocaleString('ru-RU')}</strong> единиц товара, 
+                чтобы покрыть все постоянные затраты и выйти в ноль. 
+                После этой точки каждая проданная единица принесет ${contributionMargin.toLocaleString('ru-RU')} ₽ чистой прибыли.
+            `;
+            
+            result.classList.add('show');
+        }
+
+        // Discount deal analysis
+        function calculateDiscountDeal() {
+            const currentVolume = parseFloat(document.getElementById('current-volume').value);
+            const volumeGrowth = parseFloat(document.getElementById('volume-growth').value);
+            const currentMargin = parseFloat(document.getElementById('current-margin').value);
+            const requestedDiscount = parseFloat(document.getElementById('requested-discount').value);
+            const marketingBudget = parseFloat(document.getElementById('marketing-budget').value);
+            
+            if (!currentVolume || !volumeGrowth || !currentMargin || !requestedDiscount || !marketingBudget) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            // Current profit
+            const currentProfit = currentVolume * (currentMargin / 100);
+            
+            // New volume with growth
+            const newVolume = currentVolume * (1 + volumeGrowth / 100);
+            
+            // New margin after discount and marketing
+            const newMarginPercent = currentMargin - requestedDiscount;
+            const newProfit = newVolume * (newMarginPercent / 100) - marketingBudget;
+            
+            // Changes
+            const profitChange = newProfit - currentProfit;
+            const profitChangePercent = (profitChange / currentProfit * 100).toFixed(1);
+            
+            // ROI of the deal
+            const investment = (currentVolume * requestedDiscount / 100) + marketingBudget;
+            const incrementalProfit = profitChange;
+            const dealROI = (incrementalProfit / investment * 100).toFixed(1);
+            
+            const result = document.getElementById('discount-deal-result');
+            const currentProfitEl = document.getElementById('current-profit');
+            const newProfitEl = document.getElementById('new-profit');
+            const profitChangeEl = document.getElementById('profit-change');
+            const dealROIEl = document.getElementById('deal-roi');
+            const interpretation = document.getElementById('discount-deal-interpretation');
+            const details = document.getElementById('discount-deal-details');
+            
+            currentProfitEl.textContent = currentProfit.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+            newProfitEl.textContent = newProfit.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+            
+            if (profitChange >= 0) {
+                profitChangeEl.textContent = '+' + profitChange.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+                profitChangeEl.style.color = '#2d5a3d';
+            } else {
+                profitChangeEl.textContent = profitChange.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+                profitChangeEl.style.color = '#c74444';
+            }
+            
+            dealROIEl.textContent = dealROI + '%';
+            
+            // Interpretation
+            if (profitChange > 0 && dealROI > 50) {
+                interpretation.innerHTML = '🚀 <strong>СДЕЛКА ВЫГОДНА!</strong> Прирост объема компенсирует скидку и маркетинг. Отличный ROI!';
+            } else if (profitChange > 0 && dealROI > 0) {
+                interpretation.innerHTML = '✅ <strong>Сделка приемлема.</strong> Есть прирост прибыли, но ROI умеренный. Можно торговаться.';
+            } else if (profitChange > 0) {
+                interpretation.innerHTML = '⚠️ <strong>Сомнительная сделка.</strong> Прибыль растет, но вложения высоки. Попробуйте договориться о лучших условиях.';
+            } else if (profitChange > -currentProfit * 0.1) {
+                interpretation.innerHTML = '❌ <strong>Сделка невыгодна.</strong> Потеря прибыли. Требуйте либо больший рост объема, либо меньшую скидку.';
+            } else {
+                interpretation.innerHTML = '🛑 <strong>ОТКЛОНИТЬ!</strong> Значительная потеря прибыли. Условия неприемлемы.';
+            }
+            
+            // Detailed breakdown
+            details.innerHTML = `
+                <strong>Текущая ситуация:</strong><br>
+                • Объем продаж: ${currentVolume.toLocaleString('ru-RU')} ₽/год<br>
+                • Маржа: ${currentMargin}%<br>
+                • Прибыль: ${currentProfit.toLocaleString('ru-RU')} ₽/год<br><br>
+                
+                <strong>После сделки:</strong><br>
+                • Новый объем: ${newVolume.toLocaleString('ru-RU')} ₽/год (+${volumeGrowth}%)<br>
+                • Новая маржа: ${newMarginPercent}% (после скидки ${requestedDiscount}%)<br>
+                • Маркетинг: ${marketingBudget.toLocaleString('ru-RU')} ₽/год<br>
+                • Прибыль: ${newProfit.toLocaleString('ru-RU')} ₽/год<br><br>
+                
+                <strong>Стоимость сделки:</strong><br>
+                • Скидка на текущий объем: ${(currentVolume * requestedDiscount / 100).toLocaleString('ru-RU')} ₽<br>
+                • Маркетинговый бюджет: ${marketingBudget.toLocaleString('ru-RU')} ₽<br>
+                • Общие инвестиции: ${investment.toLocaleString('ru-RU')} ₽<br>
+                • Прирост прибыли: ${incrementalProfit.toLocaleString('ru-RU')} ₽ (${profitChangePercent}%)
+            `;
+            
+            result.classList.add('show');
+        }
+
+        // Payment terms calculation
+        function calculatePaymentTerms() {
+            const deliveryVolume = parseFloat(document.getElementById('delivery-volume').value);
+            const paymentDelay = parseFloat(document.getElementById('payment-delay').value);
+            const costOfCapital = parseFloat(document.getElementById('cost-of-capital').value);
+            const delayDiscount = parseFloat(document.getElementById('delay-discount').value);
+            const supplyMargin = parseFloat(document.getElementById('supply-margin').value);
+            
+            if (!deliveryVolume || !paymentDelay || !costOfCapital || !delayDiscount || !supplyMargin) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            // Cost of delay (opportunity cost)
+            const delayCost = deliveryVolume * (costOfCapital / 100) * (paymentDelay / 365);
+            
+            // Discount amount
+            const discountAmount = deliveryVolume * (delayDiscount / 100);
+            
+            // Net effect
+            const netEffect = discountAmount - delayCost;
+            
+            // Original profit
+            const originalProfit = deliveryVolume * (supplyMargin / 100);
+            
+            // Final profit after discount and delay cost
+            const finalProfit = originalProfit - discountAmount;
+            
+            const result = document.getElementById('payment-terms-result');
+            const delayCostEl = document.getElementById('delay-cost');
+            const discountAmountEl = document.getElementById('discount-amount');
+            const netEffectEl = document.getElementById('net-effect');
+            const finalProfitEl = document.getElementById('final-profit');
+            const interpretation = document.getElementById('payment-terms-interpretation');
+            const recommendations = document.getElementById('payment-terms-recommendations');
+            
+            delayCostEl.textContent = delayCost.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+            discountAmountEl.textContent = discountAmount.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+            finalProfitEl.textContent = finalProfit.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+            
+            if (netEffect >= 0) {
+                netEffectEl.textContent = netEffect.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+                netEffectEl.style.color = '#c74444';
+            } else {
+                netEffectEl.textContent = '+' + Math.abs(netEffect).toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+                netEffectEl.style.color = '#2d5a3d';
+            }
+            
+            // Interpretation
+            const discountVsCost = ((discountAmount / delayCost - 1) * 100).toFixed(0);
+            
+            if (discountAmount < delayCost * 0.5) {
+                interpretation.innerHTML = '🎉 <strong>ОТЛИЧНАЯ СДЕЛКА!</strong> Скидка значительно меньше стоимости отсрочки. Принимайте условия!';
+            } else if (discountAmount < delayCost) {
+                interpretation.innerHTML = '✅ <strong>Хорошая сделка.</strong> Скидка оправдана отсрочкой. Выгодные условия.';
+            } else if (discountAmount < delayCost * 1.5) {
+                interpretation.innerHTML = '⚠️ <strong>Сомнительная сделка.</strong> Скидка превышает реальную стоимость отсрочки. Можно торговаться.';
+            } else if (discountAmount < delayCost * 2) {
+                interpretation.innerHTML = '❌ <strong>Невыгодная сделка.</strong> Скидка слишком велика для такой отсрочки. Требуйте лучших условий.';
+            } else {
+                interpretation.innerHTML = '🛑 <strong>ОТКЛОНИТЬ!</strong> Скидка в разы превышает стоимость отсрочки. Неприемлемые условия.';
+            }
+            
+            // Recommendations
+            const fairDiscount = (delayCost / deliveryVolume * 100).toFixed(2);
+            const fairDelay = (delayDiscount * 365 / costOfCapital).toFixed(0);
+            const breakEvenVolume = (discountAmount / (supplyMargin / 100)).toLocaleString('ru-RU', {maximumFractionDigits: 0});
+            
+            recommendations.innerHTML = `
+                <strong>Справедливые условия:</strong><br>
+                • При отсрочке ${paymentDelay} дней справедливая скидка: <strong>${fairDiscount}%</strong><br>
+                • При скидке ${delayDiscount}% справедливая отсрочка: <strong>${fairDelay} дней</strong><br><br>
+                
+                <strong>Альтернативные предложения:</strong><br>
+                • "Можем дать ${fairDiscount}% за ${paymentDelay} дней отсрочки"<br>
+                • "За ${delayDiscount}% готовы дать ${fairDelay} дней отсрочки"<br>
+                • "Увеличьте объем до ${breakEvenVolume} ₽, и скидка ${delayDiscount}% будет оправдана"<br><br>
+                
+                <strong>Финансовый эффект:</strong><br>
+                • Стоимость замороженных средств: ${delayCost.toLocaleString('ru-RU')} ₽<br>
+                • Запрашиваемая скидка больше на: ${Math.abs(netEffect).toLocaleString('ru-RU')} ₽ (${Math.abs(discountVsCost)}%)<br>
+                • Итоговая маржа после сделки: ${(finalProfit / deliveryVolume * 100).toFixed(1)}%
+            `;
+            
+            result.classList.add('show');
+        }
+
+        // Dashboard functionality
+        let products = JSON.parse(localStorage.getItem('fmcg_products')) || [];
+        let editingProductId = null;
+
+        // Initialize dashboard on load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDashboard();
+        });
+
+        function updateDashboard() {
+            // Update metrics
+            let totalRevenue = 0;
+            let totalProfit = 0;
+            let totalMargin = 0;
+            
+            products.forEach(product => {
+                const revenue = parseFloat(product.revenue) || 0;
+                const cost = parseFloat(product.cost) || 0;
+                const price = parseFloat(product.price) || 0;
+                const volume = parseFloat(product.volume) || 0;
+                const opex = parseFloat(product.opex) || 0;
+                const marketing = parseFloat(product.marketing) || 0;
+                
+                const grossProfit = (price - cost) * volume;
+                const netProfit = grossProfit - opex - marketing;
+                const margin = price > 0 ? ((price - cost) / price * 100) : 0;
+                
+                totalRevenue += revenue;
+                totalProfit += netProfit;
+                totalMargin += margin;
+            });
+            
+            const avgMargin = products.length > 0 ? totalMargin / products.length : 0;
+            
+            document.getElementById('total-revenue').textContent = totalRevenue.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+            document.getElementById('total-profit').textContent = totalProfit.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' ₽';
+            document.getElementById('avg-margin').textContent = avgMargin.toFixed(1) + '%';
+            document.getElementById('active-products').textContent = products.length;
+            
+            // Update table
+            updateProductsTable();
+        }
+
+        function updateProductsTable() {
+            const container = document.getElementById('products-table-container');
+            
+            if (products.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📦</div>
+                        <h3>Нет добавленных позиций</h3>
+                        <p>Нажмите "Добавить позицию" чтобы начать</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Бренд</th>
+                            <th>Позиция</th>
+                            <th>SKU</th>
+                            <th>Выручка</th>
+                            <th>Объем (ед)</th>
+                            <th>Маржа</th>
+                            <th>Прибыль</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            products.forEach(product => {
+                const cost = parseFloat(product.cost) || 0;
+                const price = parseFloat(product.price) || 0;
+                const volume = parseFloat(product.volume) || 0;
+                const opex = parseFloat(product.opex) || 0;
+                const marketing = parseFloat(product.marketing) || 0;
+                const revenue = parseFloat(product.revenue) || 0;
+                
+                const grossProfit = (price - cost) * volume;
+                const netProfit = grossProfit - opex - marketing;
+                const margin = price > 0 ? ((price - cost) / price * 100) : 0;
+                
+                const profitColor = netProfit >= 0 ? '#2d5a3d' : '#c74444';
+                
+                html += `
+                    <tr>
+                        <td><span class="brand-badge">${product.brand}</span></td>
+                        <td><strong>${product.name}</strong></td>
+                        <td>${product.sku || '—'}</td>
+                        <td>${revenue.toLocaleString('ru-RU')} ₽</td>
+                        <td>${volume.toLocaleString('ru-RU')}</td>
+                        <td><strong>${margin.toFixed(1)}%</strong></td>
+                        <td style="color: ${profitColor}; font-weight: 600;">
+                            ${netProfit.toLocaleString('ru-RU', {maximumFractionDigits: 0})} ₽
+                        </td>
+                        <td>
+                            <button class="action-btn pnl-btn" onclick="showPnL('${product.id}')">P&L</button>
+                            <button class="action-btn edit-btn" onclick="editProduct('${product.id}')">✏️</button>
+                            <button class="action-btn delete-btn" onclick="deleteProduct('${product.id}')">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function openAddProductModal() {
+            document.getElementById('modal-title').textContent = 'Добавить позицию';
+            document.getElementById('product-form').reset();
+            document.getElementById('product-id').value = '';
+            editingProductId = null;
+            document.getElementById('product-modal').classList.add('show');
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.remove('show');
+            editingProductId = null;
+        }
+
+        function saveProduct(event) {
+            event.preventDefault();
+            
+            const product = {
+                id: document.getElementById('product-id').value || Date.now().toString(),
+                brand: document.getElementById('product-brand').value,
+                name: document.getElementById('product-name').value,
+                sku: document.getElementById('product-sku').value,
+                category: document.getElementById('product-category').value,
+                revenue: document.getElementById('product-revenue').value,
+                cost: document.getElementById('product-cost').value,
+                price: document.getElementById('product-price').value,
+                volume: document.getElementById('product-volume').value,
+                opex: document.getElementById('product-opex').value || 0,
+                marketing: document.getElementById('product-marketing').value || 0,
+                notes: document.getElementById('product-notes').value
+            };
+            
+            if (editingProductId) {
+                const index = products.findIndex(p => p.id === editingProductId);
+                if (index !== -1) {
+                    products[index] = product;
+                }
+            } else {
+                products.push(product);
+            }
+            
+            localStorage.setItem('fmcg_products', JSON.stringify(products));
+            updateDashboard();
+            closeProductModal();
+        }
+
+        function editProduct(id) {
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+            
+            document.getElementById('modal-title').textContent = 'Редактировать позицию';
+            document.getElementById('product-id').value = product.id;
+            document.getElementById('product-brand').value = product.brand;
+            document.getElementById('product-name').value = product.name;
+            document.getElementById('product-sku').value = product.sku;
+            document.getElementById('product-category').value = product.category;
+            document.getElementById('product-revenue').value = product.revenue;
+            document.getElementById('product-cost').value = product.cost;
+            document.getElementById('product-price').value = product.price;
+            document.getElementById('product-volume').value = product.volume;
+            document.getElementById('product-opex').value = product.opex;
+            document.getElementById('product-marketing').value = product.marketing;
+            document.getElementById('product-notes').value = product.notes;
+            
+            editingProductId = id;
+            document.getElementById('product-modal').classList.add('show');
+        }
+
+        function deleteProduct(id) {
+            if (!confirm('Вы уверены, что хотите удалить эту позицию?')) return;
+            
+            products = products.filter(p => p.id !== id);
+            localStorage.setItem('fmcg_products', JSON.stringify(products));
+            updateDashboard();
+        }
+
+        function showPnL(id) {
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+            
+            document.getElementById('pnl-product-name').textContent = `${product.brand} - ${product.name}`;
+            
+            const cost = parseFloat(product.cost) || 0;
+            const price = parseFloat(product.price) || 0;
+            const volume = parseFloat(product.volume) || 0;
+            const opex = parseFloat(product.opex) || 0;
+            const marketing = parseFloat(product.marketing) || 0;
+            const revenue = parseFloat(product.revenue) || 0;
+            
+            // Calculations
+            const cogs = cost * volume; // Cost of Goods Sold
+            const grossProfit = revenue - cogs;
+            const grossMargin = revenue > 0 ? (grossProfit / revenue * 100) : 0;
+            
+            const totalOpex = opex + marketing;
+            const ebitda = grossProfit - totalOpex;
+            const ebitdaMargin = revenue > 0 ? (ebitda / revenue * 100) : 0;
+            
+            const unitMargin = price - cost;
+            const unitMarginPercent = price > 0 ? (unitMargin / price * 100) : 0;
+            
+            // Breakeven
+            const breakevenUnits = totalOpex > 0 && unitMargin > 0 ? Math.ceil(totalOpex / unitMargin) : 0;
+            const breakevenRevenue = breakevenUnits * price;
+            
+            const html = `
+                <div class="pnl-summary">
+                    <h3 style="color: var(--primary); margin-bottom: 1rem; font-size: 1.2rem;">
+                        📊 Финансовые показатели
+                    </h3>
+                    
+                    <div style="margin-bottom: 2rem;">
+                        <h4 style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.5rem; text-transform: uppercase;">
+                            Общая информация
+                        </h4>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Бренд</span>
+                            <span class="pnl-value">${product.brand}</span>
+                        </div>
+                        <div class="pnl-row">
+                            <span class="pnl-label">SKU</span>
+                            <span class="pnl-value">${product.sku || '—'}</span>
+                        </div>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Категория</span>
+                            <span class="pnl-value">${product.category || '—'}</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 2rem;">
+                        <h4 style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.5rem; text-transform: uppercase;">
+                            Выручка и объем
+                        </h4>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Выручка (Revenue)</span>
+                            <span class="pnl-value">${revenue.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Объем продаж</span>
+                            <span class="pnl-value">${volume.toLocaleString('ru-RU')} ед</span>
+                        </div>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Средняя цена</span>
+                            <span class="pnl-value">${price.toLocaleString('ru-RU')} ₽/ед</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 2rem;">
+                        <h4 style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.5rem; text-transform: uppercase;">
+                            Себестоимость и маржа
+                        </h4>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Себестоимость единицы</span>
+                            <span class="pnl-value">${cost.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Общая себестоимость (COGS)</span>
+                            <span class="pnl-value">${cogs.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Маржа на единицу</span>
+                            <span class="pnl-value">${unitMargin.toLocaleString('ru-RU')} ₽ (${unitMarginPercent.toFixed(1)}%)</span>
+                        </div>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Валовая прибыль (Gross Profit)</span>
+                            <span class="pnl-value" style="color: ${grossProfit >= 0 ? '#2d5a3d' : '#c74444'}; font-weight: 700;">
+                                ${grossProfit.toLocaleString('ru-RU')} ₽ (${grossMargin.toFixed(1)}%)
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 2rem;">
+                        <h4 style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.5rem; text-transform: uppercase;">
+                            Операционные расходы
+                        </h4>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Операционные расходы (OPEX)</span>
+                            <span class="pnl-value">${opex.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Маркетинг</span>
+                            <span class="pnl-value">${marketing.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        <div class="pnl-row">
+                            <span class="pnl-label">Всего расходов</span>
+                            <span class="pnl-value">${totalOpex.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 2rem;">
+                        <h4 style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.5rem; text-transform: uppercase;">
+                            Прибыльность
+                        </h4>
+                        <div class="pnl-row">
+                            <span class="pnl-label">EBITDA</span>
+                            <span class="pnl-value" style="color: ${ebitda >= 0 ? '#2d5a3d' : '#c74444'}; font-weight: 700; font-size: 1.3rem;">
+                                ${ebitda.toLocaleString('ru-RU')} ₽
+                            </span>
+                        </div>
+                        <div class="pnl-row">
+                            <span class="pnl-label">EBITDA маржа</span>
+                            <span class="pnl-value">${ebitdaMargin.toFixed(1)}%</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 2rem; padding: 1.5rem; background: ${ebitda >= 0 ? '#e8f5e9' : '#ffebee'}; border-radius: 8px;">
+                        <h4 style="color: ${ebitda >= 0 ? '#2d5a3d' : '#c74444'}; margin-bottom: 1rem; font-size: 1.1rem;">
+                            ${ebitda >= 0 ? '✅ Позиция прибыльна' : '⚠️ Позиция убыточна'}
+                        </h4>
+                        <div style="color: var(--text);">
+                            <strong>Точка безубыточности:</strong><br>
+                            ${breakevenUnits.toLocaleString('ru-RU')} единиц (${breakevenRevenue.toLocaleString('ru-RU')} ₽)<br><br>
+                            ${volume > breakevenUnits 
+                                ? `<span style="color: #2d5a3d;">✓ Превышение на ${(volume - breakevenUnits).toLocaleString('ru-RU')} ед (${((volume / breakevenUnits - 1) * 100).toFixed(1)}%)</span>`
+                                : `<span style="color: #c74444;">✗ Нехватка ${(breakevenUnits - volume).toLocaleString('ru-RU')} ед до безубыточности</span>`
+                            }
+                        </div>
+                    </div>
+                    
+                    ${product.notes ? `
+                        <div style="margin-top: 1.5rem; padding: 1rem; background: var(--card); border-left: 3px solid var(--accent); border-radius: 4px;">
+                            <strong style="color: var(--primary);">Комментарий:</strong><br>
+                            <span style="color: var(--text-muted);">${product.notes}</span>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            document.getElementById('pnl-content').innerHTML = html;
+            document.getElementById('pnl-modal').classList.add('show');
+            
+            // Store current product ID for export
+            window.currentPnLProductId = id;
+        }
+
+        function closePnLModal() {
+            document.getElementById('pnl-modal').classList.remove('show');
+        }
+
+        function exportPnL() {
+            const productId = window.currentPnLProductId;
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            
+            const cost = parseFloat(product.cost) || 0;
+            const price = parseFloat(product.price) || 0;
+            const volume = parseFloat(product.volume) || 0;
+            const opex = parseFloat(product.opex) || 0;
+            const marketing = parseFloat(product.marketing) || 0;
+            const revenue = parseFloat(product.revenue) || 0;
+            
+            const cogs = cost * volume;
+            const grossProfit = revenue - cogs;
+            const grossMargin = revenue > 0 ? (grossProfit / revenue * 100) : 0;
+            const totalOpex = opex + marketing;
+            const ebitda = grossProfit - totalOpex;
+            const ebitdaMargin = revenue > 0 ? (ebitda / revenue * 100) : 0;
+            
+            const pnlText = `
+P&L ОТЧЕТ: ${product.brand} - ${product.name}
+${'='.repeat(60)}
+
+ОБЩАЯ ИНФОРМАЦИЯ
+Бренд: ${product.brand}
+Позиция: ${product.name}
+SKU: ${product.sku || '—'}
+Категория: ${product.category || '—'}
+
+ВЫРУЧКА И ОБЪЕМ
+Выручка (Revenue): ${revenue.toLocaleString('ru-RU')} ₽
+Объем продаж: ${volume.toLocaleString('ru-RU')} ед
+Средняя цена: ${price.toLocaleString('ru-RU')} ₽/ед
+
+СЕБЕСТОИМОСТЬ
+Себестоимость единицы: ${cost.toLocaleString('ru-RU')} ₽
+Общая себестоимость (COGS): ${cogs.toLocaleString('ru-RU')} ₽
+Валовая прибыль (Gross Profit): ${grossProfit.toLocaleString('ru-RU')} ₽ (${grossMargin.toFixed(1)}%)
+
+ОПЕРАЦИОННЫЕ РАСХОДЫ
+OPEX: ${opex.toLocaleString('ru-RU')} ₽
+Маркетинг: ${marketing.toLocaleString('ru-RU')} ₽
+Всего расходов: ${totalOpex.toLocaleString('ru-RU')} ₽
+
+ПРИБЫЛЬНОСТЬ
+EBITDA: ${ebitda.toLocaleString('ru-RU')} ₽
+EBITDA маржа: ${ebitdaMargin.toFixed(1)}%
+
+${product.notes ? `\nКОММЕНТАРИЙ: ${product.notes}` : ''}
+
+Сгенерировано: ${new Date().toLocaleString('ru-RU')}
+            `.trim();
+            
+            const blob = new Blob([pnlText], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `PnL_${product.brand}_${product.name}_${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Close modals on outside click
+        window.onclick = function(event) {
+            const productModal = document.getElementById('product-modal');
+            const pnlModal = document.getElementById('pnl-modal');
+            
+            if (event.target === productModal) {
+                closeProductModal();
+            }
+            if (event.target === pnlModal) {
+                closePnLModal();
+            }
+        }
+    </script>
+</body>
+</html>
